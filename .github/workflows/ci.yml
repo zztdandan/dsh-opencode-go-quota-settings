@@ -18,5 +18,7 @@ jobs:
           node-version: 22
       - name: Validate manifest
         run: node scripts/validate.mjs
+      - name: Run plugin tests
+        run: node --test scripts/*.test.mjs
       - name: Check tarball contents
         run: npm pack --dry-run

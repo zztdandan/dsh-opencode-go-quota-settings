@@ -12,12 +12,12 @@ DSH 自己的 `opencode-go` 模型路由**同源**，不需要重复配置。不
 | 入口 | 侧栏底部常驻 widget（`sidebar.footer.action`） | **设置页**（`settings.section`），与 Command Code / Codex 的账户页同级 |
 | 展示 | 三条进度条 + 时间条，收起为百分比徽标 | 三张额度卡：剩余百分比、进度条、已用比例、重置倒计时、绝对时间与窗口占比 |
 | 密钥来源 | 只能另配 `OPENCODE_GO_API_KEY` | **复用 DSH 模型路由的同一把 key**：`providers.opencode-go.apiKeyEnv` → `llm-pi-ai/opencode-go` 登录凭据 → `OPENCODE_API_KEY` → 兜底 `OPENCODE_GO_API_KEY` |
-| 密钥配置 | 只能改 `~/.dsh/.credentials.yaml` | 设置页内直接填写；写入模型路由使用的同一凭据引用，必要时同时补上 `providers.opencode-go.apiKeyEnv`，与模型页保存等效 |
+| 密钥配置 | 只能改 `~/.dsh/.credentials.yaml` | 设置页仅填 API Key，官方接口验证通过才加入列表；手动激活后模型和额度共用所选 Key |
 | 额外读取 | 只有额度 | **模型目录**（`/v1/models`：上下文、输出上限、视觉/工具/推理能力、每 1M token 价格、峰时倍率）；**密钥指纹**（不暴露明文）；**诊断快照** |
 | 页内配置 | 无 | **连接与刷新**卡片：网关地址、自动刷新间隔、额度缓存 TTL、`x-opencode-session`、显示模型目录/诊断；写入本插件设置，热生效 |
 | 侧栏占用 | 有 | **无**，不注册任何侧栏槽位 |
 | 更新检查 | 读 npm registry | 已移除（本包走 git 分发） |
-| 路由 / 命令 | `/opencode-go/usage`、`/opencode-go` | `/dsh-opencode-go-quota-settings/usage`、`/dsh-opencode-go-quota-settings/models`、`/opencode-go-quota`（可与上游并存不撞） |
+| 路由 / 命令 | `/opencode-go/usage`、`/opencode-go` | `/dsh-opencode-go-quota-settings/usage`、`/models`、`/validate-key`、`/opencode-go-quota`（可与上游并存不撞） |
 | 会话头修复 | 有（`x-opencode-session`） | 保留，并可在页面里开启/关闭 |
 
 数据来源是官方 OpenCode Go 接口：`GET https://opencode.ai/zen/go/v1/usage` 和
@@ -47,7 +47,7 @@ dsh-go 的 App 端有两条路：插件有宿主 schema 时按字段生成**原�
 - **一个页面装下全部**：额度三窗口、模型目录、密钥卡片、连接参数同屏，和网页版看到的一致；
   手机上宽度自适应（560px 以下单列、触摸目标加大）。
 - **额度**：滚动 5 小时 / 每周 / 每月剩余百分比、进度条、重置倒计时与绝对时间，手动刷新或按间隔自动刷新。
-- **密钥**：页面里的密钥卡片可直接填写、清除，写入主机凭据服务；与「设置 → 模型 → OpenCode Go」同源。
+- **密钥**：只需粘贴 API Key，验证成功后写入主机凭据服务；手动选择后与「设置 → 模型 → OpenCode Go」同源。
 - **模型管理**：按名称搜索、按能力筛选（全部 / 已启用 / 免费 / 视觉 / 推理 / 工具），逐个开关后保存，
   写入 `llm-pi-ai` 的 `providers.<route>.models`，模型选择器立即只显示启用的模型；「恢复目录默认」撤销限制。
   本机目录装不了的模型会标「本机目录无」并禁止开启。
@@ -62,6 +62,14 @@ dsh-go 的 App 端有两条路：插件有宿主 schema 时按字段生成**原�
 > 模型白名单与刷新事件、本地实例与发布流程）整理在
 > [docs/development-pitfalls.md](docs/development-pitfalls.md)。
 
+## 多 API Key：手动切换
+
+在 **设置 → OpenCode GO** 粘贴一把 OpenCode Go API Key，点 **验证并添加**。不用填写名称、用户名或密码。服务端只向官方 `/v1/usage` 发起只读验证，不产生模型推理；只有收到有效额度响应才会保存。验证响应若带账户名称或邮箱，列表和当前账户会显示该名称或邮箱；仅返回额度时则继续用自动编号和短指纹区分。对已入库的 Key 可重新验证以更新名称，不会重复添加。密钥写入 DSH 凭据服务（本地默认 `~/.dsh/.credentials.yaml`），插件设置仅保存显示信息和凭据引用。
+
+验证并添加后，可以在列表项中点 **重命名**，为它设置可选别名。列表和当前账户优先显示别名；把别名留空并保存可恢复默认名称。重命名不会重新验证、替换密钥或切换账户。
+
+点 **使用** 才会更新 `llm-pi-ai` 的 `providers.opencode-go.apiKeyEnv`。额度、模型目录和后续模型请求使用同一把 Key；添加不会自动切换，其他 Key 保持备用，进行中的请求不会被中断。已有凭据不会被覆盖。
+
 ## 密钥：与模型设置同源
 
 插件不再要求你为额度单独复制一遍 key。它按 DSH 自己的 `opencode-go` 路由解析顺序读取：
@@ -71,21 +79,15 @@ dsh-go 的 App 端有两条路：插件有宿主 schema 时按字段生成**原�
 3. pi-ai 的原生环境引用 `OPENCODE_API_KEY`；
 4. 最后才是本插件的兜底配置 `apiKeyEnv`（默认 `OPENCODE_GO_API_KEY`）。
 
-所以只要 **设置 → 模型 → OpenCode Go** 里能聊天，这里就能读额度；已配置时页面会显示正在使用的引用和来源，不会索要第二把 key。
-
-也可以直接在 **设置 → OpenCode GO** 的 **API 密钥** 卡片里粘贴 key 保存：
-
-- 优先写入模型路由命名的引用（如 `OPENCODE_API_KEY`、自定义 `apiKeyEnv`）；模型使用登录凭据时写入兜底引用（默认 `OPENCODE_GO_API_KEY`）并把它绑定到模型路由，使用原生环境时写回 `OPENCODE_API_KEY`；
-- 如果模型路由还没有命名引用，页面会像模型页一样补上 `providers.opencode-go.apiKeyEnv`，把 key 绑定到 OpenCode Go；
-- 如果模型页里还没有 OpenCode Go，第一次保存会把该 provider 和 key 一起创建；
-- 已经配好 key（例如旧版本留下的 `OPENCODE_GO_API_KEY`，或 DSH 登录凭据）但模型页还没绑定？页面会显示 **同步到模型设置**，点一下即可，不需要重新粘贴 key；
-- 保存后立即绕过额度缓存并刷新，模型和额度都使用这把新 key。
+模型路由显式指定了引用时，该引用缺失不会回退到其他密钥，以免额度与模型使用不同账号。已配置时页面会显示引用和来源，不会索要第二把 key。
 
 > 仍可用文件方式配置（与模型页写入的是同一个凭据域）：
 >
 > ```yaml
 > # ~/.dsh/.credentials.yaml
-> OPENCODE_API_KEY: sk-...
+> version: 1
+> refs:
+>   OPENCODE_API_KEY: sk-...
 > ```
 
 ## 模型目录（读取）
@@ -169,6 +171,7 @@ git push origin master
   - 斜杠命令列表中出现 `opencode-go-quota`；
   - 左下角侧栏没有任何本插件入口（与上游 widget 的关键差异）。
 - 密钥路径和缓存/刷新行为另用本地假网关记录 `Authorization` 验证；未做真实账号的额度触顶/401/订阅过期分支（`percent` 阈值配色按代码逻辑推定）。
+- 0.8.0 的密钥管理（验证入库、手动切换、别名、恢复、部分失败、认证与脱敏）由 39 项自动化测试覆盖，并在 Chromium 中按 146–600 px 栏宽检查了表单不溢出；已用真实 Go key 只读验证 `/v1/usage` 和 Console 用量导出，未用真实 key 完成一次「切换后聊天」端到端请求。
 
 ## 回滚
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0
+
+- **Multiple OpenCode Go API keys, managed in the page.** One explicitly
+  labelled key field: the key is checked against the official read-only
+  `/v1/usage` endpoint before anything is stored, and only a valid Go key is
+  written to the DSH credential store. Keys are listed with their name (or a
+  numbered fingerprint when the service returns no account metadata), and
+  **Use** is the only action that rebinds `llm-pi-ai`'s
+  `providers.opencode-go.apiKeyEnv`, so the model route and the quota always
+  read the same key. Adding a key never switches; keys without a route yet and
+  keyless routes are handled; existing credentials are never overwritten.
+- **Optional aliases.** Rename a saved key in place (or clear the alias to
+  restore its default name) without revalidating the key or changing the
+  active account; the alias is shown for the account that is in use.
+- **New host route** `POST /dsh-opencode-go-quota-settings/validate-key`,
+  admitted only for an authenticated owner browser request; it returns just the
+  fingerprint (and any account label the upstream supplies), never the key.
+- The quota proxy now forwards only the documented `usage` windows, so account
+  metadata cannot leak through it. A named credential that is missing no longer
+  falls back to another key, and credential records are read for the resolved
+  route only.
+- Fixes: the validate button no longer overflows its row in narrow settings
+  panes, and the key card no longer shows two competing inputs.
+
 ## 0.7.2
 
 - **Saving the switches now refreshes the model picker.** The settings write
