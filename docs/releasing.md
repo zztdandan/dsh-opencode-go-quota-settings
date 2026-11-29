@@ -32,14 +32,17 @@ git push origin master
 
 ## 市场条目要不要每次发版都改？
 
-不用。各市场按不同方式跟随：
+不用。各市场按不同方式跟随（2026-11-29 实测）：
 
-| 渠道 | 跟随方式 |
-|---|---|
-| npm / dshbase / dshfind / dshplugin.store | 扫描 npm 版本或 GitHub `dsh-plugin` topic，自动更新 |
-| dsh.so | 条目指向仓库，重新扫描时读取最新 manifest |
-| 1024Store | 目录条目是静态 JSON（已合并），安装命令从 npm 读取，新版本自动生效 |
-| DSH-Store | 上架时固定 commit；后续更新走它的 Catalog 巡检 |
-| awesome-dsh-plugin | 条目是静态 YAML，只在改名/改描述时提 PR |
+| 渠道 | 跟随方式 | 发版后要做什么 |
+|---|---|---|
+| npm | 本仓库 `Release` 工作流发布 | 无 |
+| dshfind | 自动读取 npm 包元数据，索引有缓存延迟 | 无（24 小时后抽查） |
+| dshplugin.store | 自动同步 GitHub `dsh-plugin` topic，展示 GitHub 元数据 | 无 |
+| dsh.so | 自动重扫 GitHub + npm，按日构建；安装命令带最新版本 pin | 无（超过 2 天仍旧可去 `/submit/` 触发） |
+| 1024Store | 静态目录 JSON，每日只同步字段，不改 id；条目仍是改名前的 `dsh-opencode-go-quota`，因此拿不到 npm 安装命令 | 已收录但需一次性 PR 更正为新仓库名 |
+| dshbase | **人工策展目录**，不抓 topic、不读 npm；当前未收录 | 一次性投稿（issue 模板或 hello@dshbase.com） |
+| DSH-Store | 人工提交上架，之后走 Catalog 巡检；当前只在 discovery 候选中 | 一次性提交上架 |
+| awesome-dsh-plugin | 静态 YAML，README 由 bot 生成 | 仅在改名/改描述时提 PR |
 
-所以**每次发版只需要 bump 版本号**；市场列表不需要重复提交。
+所以**每次发版只需要 bump 版本号**；已收录市场不需要重复提交。
