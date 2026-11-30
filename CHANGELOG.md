@@ -9,6 +9,13 @@
   relies on the WebServer's own owner authentication (routes default to
   `auth: "required"`) and checks the admitted `peer` handed to the handler,
   which is the mechanism the quota and model routes already use.
+- **Still works on carriers without route authentication.** DSH 0.2.2 authenticates
+  every Web route before its handler and passes the admitted `Peer` in; 0.2.1 and
+  older call the handler with `(req, res)` and authenticate nothing. The gate now
+  uses the Peer when a carrier supplies one and otherwise admits the request
+  through `ctx.connection.admit()` with a proper `ConnectionTrustRequest` (`url`
+  as `URL`, `transport`, `method`), returning 403 if that admission fails instead
+  of letting the carrier answer an empty 400. Both paths are covered by tests.
 
 ## 0.8.0
 
