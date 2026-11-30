@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Fixes "验证服务返回了异常响应" when adding any key.** The `/validate-key`
+  route called `ctx.connection.admit()` with the raw Node request; that
+  admission path threw inside the Web carrier, so every POST was answered with
+  an empty 400 and the page refused to save even a valid Go key. The route now
+  relies on the WebServer's own owner authentication (routes default to
+  `auth: "required"`) and checks the admitted `peer` handed to the handler,
+  which is the mechanism the quota and model routes already use.
+
 ## 0.8.0
 
 - **Multiple OpenCode Go API keys, managed in the page.** One explicitly
