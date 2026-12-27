@@ -36,7 +36,7 @@ dsh plugin --profile web add dsh-opencode-go-quota-settings
 
 （未使用 npm 时也可从源码安装：`dsh plugin --profile web add github:zztdandan/dsh-opencode-go-quota-settings`。）
 
-0.9.0 声明 `engines.dsh: "^0.3.0-rc.4"`，Node `>=24.22.3`，Schemastery `^3.20.1`。旧 DSH 0.2.x 请继续使用 0.8.x，不要用版本豁免绕过门禁。
+当前源码声明 `engines.dsh: "^0.3.0-rc.4 || 0.4.0-rc.1"`，Node `>=24.22.3`，Schemastery `^3.20.1`。DSH 0.4.0-rc.1 请使用上面的 GitHub 源码安装方式，已发布的 npm 0.9.0 仅声明支持 `^0.3.0-rc.4`。旧 DSH 0.2.x 请继续使用 0.8.x，不要用版本豁免绕过门禁。
 
 重启 dsh web，硬刷新浏览器。入口：**设置 → OpenCode GO**；对话里也可用 `/opencode-go-quota`。
 
@@ -152,7 +152,7 @@ opencode-go:
 
 “复制诊断”输出的是同一份 JSON，**不包含密钥明文**，可直接贴到 issue 里。
 
-> 版本门禁：`engines.dsh: "^0.3.0-rc.4"`（当前运行版本 0.3.0-rc.4 实测）；Node `>=24.22.3`；`@deepseek-ai/schemastery: "^3.20.1"`。本包不再声明过时的 `<0.3.0` DSH peer。
+> 版本门禁：`engines.dsh: "^0.3.0-rc.4 || 0.4.0-rc.1"`；Node `>=24.22.3`；`@deepseek-ai/schemastery: "^3.20.1"`。已在 DSH 0.4.0-rc.1 的独立 Host 中验证插件激活，未使用版本豁免。
 
 ## 配置
 
