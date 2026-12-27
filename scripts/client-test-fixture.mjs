@@ -7,6 +7,7 @@ const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf
 export const NS = 'dsh-opencode-go-quota-settings';
 export const VALIDATE = `/${NS}/validate-key`;
 export const USAGE = `/${NS}/usage`;
+export const MODELS = `/${NS}/models`;
 export const SECRET = 'synthetic-go-key-do-not-log';
 export const FP = '123456789abc';
 export const REF = 'DSH_OCG_ACCOUNT_0123456789ABCDEF0123456789ABCDEF';
@@ -22,7 +23,7 @@ function visit(node, accept, out = []) {
   return out;
 }
 
-export async function fixture({ accounts = [], providers = { 'opencode-go': { apiKeyEnv: 'OLD_KEY', baseURL: 'https://example.test' } }, hasModel = true, ns = NS, modelNs = 'llm-pi-ai', quota } = {}) {
+export async function fixture({ accounts = [], providers = { 'opencode-go': { apiKeyEnv: 'OLD_KEY', baseURL: 'https://example.test' } }, hasModel = true, ns = NS, modelNs = 'llm-pi-ai', quota, modelCatalog, onModelsSave } = {}) {
   const never = new Promise(() => {});
   const rows = [{ ns, revision: 1, value: { accounts: structuredClone(accounts) } }];
   if (hasModel) rows.push({ ns: modelNs, revision: 2, value: providers === null ? {} : { providers: structuredClone(providers) } });
@@ -36,10 +37,11 @@ export async function fixture({ accounts = [], providers = { 'opencode-go': { ap
       const row = rows.find(row => row.ns === namespace);
       assert.equal(row.revision, revision, 'namespace write must be revision-fenced');
       for (const op of ops) {
-        assert.equal(op.op, 'set');
         let target = row.value;
         for (const part of op.path.slice(0, -1)) target = target[part];
-        target[op.path.at(-1)] = structuredClone(op.value);
+        if (op.op === 'set') target[op.path.at(-1)] = structuredClone(op.value);
+        else if (op.op === 'unset') delete target[op.path.at(-1)];
+        else assert.fail(`unexpected op ${op.op}`);
       }
       row.revision++;
       return { ok: true };
@@ -92,8 +94,41 @@ export async function fixture({ accounts = [], providers = { 'opencode-go': { ap
     window, document, crypto: webcrypto, AbortController,
     fetch(url, options) {
       if (url === VALIDATE) { calls.push({ type: 'check', url, options }); return f.check(options); }
-      calls.push({ type: 'fetch', url });
+      calls.push({ type: 'fetch', url, options });
       if (url === USAGE && quota) return Promise.resolve(response({ key: quota }));
+      if (modelCatalog !== null && modelCatalog !== undefined && (url === MODELS || url.startsWith(`${MODELS}?`))) {
+        if (options?.method === 'POST') {
+          const body = JSON.parse(options.body);
+          if (onModelsSave) return Promise.resolve(onModelsSave(body));
+          const row = rows.find(row => row.ns === modelNs);
+          const profile = row.value.providers['opencode-go'];
+          if (body.restore === true) {
+            const models = modelCatalog.models.filter(model => model.type === 'chat').map(model => ({ id: model.id, name: model.name }));
+            const ops = [
+              { op: 'set', path: ['providers', 'opencode-go', 'api'], value: 'openai-completions' },
+              { op: 'set', path: ['providers', 'opencode-go', 'baseURL'], value: 'https://opencode.ai/inference/go/openai/v1' },
+              { op: 'set', path: ['providers', 'opencode-go', 'models'], value: models },
+              { op: 'unset', path: ['providers', 'opencode-go', 'modelOverrides'] }
+            ];
+            return f.mutate(modelNs, ops, row.revision).then(() => {
+              calls.push({ type: 'mutate', ns: modelNs, ops: structuredClone(ops), revision: row.revision - 1 });
+              return response({ ok: true, allowList: true, modelsCount: models.length });
+            });
+          }
+          const models = body.enabled.map(id => ({ id, name: `Model ${id}` }));
+          const ops = [
+            { op: 'set', path: ['providers', 'opencode-go', 'api'], value: 'openai-completions' },
+            { op: 'set', path: ['providers', 'opencode-go', 'baseURL'], value: 'https://opencode.ai/inference/go/openai/v1' },
+            { op: 'set', path: ['providers', 'opencode-go', 'models'], value: models },
+            { op: 'unset', path: ['providers', 'opencode-go', 'modelOverrides'] }
+          ];
+          return f.mutate(modelNs, ops, row.revision).then(() => {
+            calls.push({ type: 'mutate', ns: modelNs, ops: structuredClone(ops), revision: row.revision - 1 });
+            return response({ ok: true, allowList: true, modelsCount: models.length });
+          });
+        }
+        return Promise.resolve(response(modelCatalog));
+      }
       // Quota and the model catalog can be stalled without blocking key management.
       return never;
     },
@@ -122,6 +157,7 @@ export async function fixture({ accounts = [], providers = { 'opencode-go': { ap
     manager.output = manager.type(manager.props);
     assert.equal(visit(tree, node => node.type === 'input' && node.props.type === 'password').length, 0, 'no legacy password field outside the manager');
     f.tree = manager.output;
+    f.pageTree = tree;
     const nextEffects = effects;
     effects = [];
     for (const effect of nextEffects) effect();
@@ -138,6 +174,8 @@ export async function fixture({ accounts = [], providers = { 'opencode-go': { ap
     for (const slot of [...managerHooks, ...pageHooks]) slot?.cleanup?.();
   };
   f.all = (type, pred = () => true, tree = f.tree) => visit(tree, node => node.type === type && pred(node.props));
+  f.pageAll = (type, pred = () => true, tree = f.pageTree) => visit(tree, node => node.type === type && pred(node.props));
+  f.visit = visit;
   f.input = () => f.all('input')[0].props;
   f.enter = async value => { f.input().onChange({ target: { value } }); await f.flush(); };
   f.submit = () => {

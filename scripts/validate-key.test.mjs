@@ -6,7 +6,7 @@ const usage = { rolling: { percent: 100 }, weekly: { percent: 100 }, monthly: { 
 
 test('checks even exhausted keys on the official read-only endpoint without echoing the secret', async () => {
   const result = await checkKey(' test-key ', async (url, init) => {
-    assert.equal(url, 'https://opencode.ai/zen/go/v1/usage');
+    assert.equal(url, 'https://opencode.ai/inference/go/v1/usage');
     assert.equal(init.headers.Authorization, 'Bearer test-key');
     assert.equal(init.redirect, 'error');
     return Response.json({ usage, privateField: 'test-key' });

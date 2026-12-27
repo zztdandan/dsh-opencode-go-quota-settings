@@ -4,6 +4,16 @@
 > 全部结论都来自 2026-11-02 在本机 dsh-go（DSH 0.2.1-rc.4 / App 1.0.8 / 桥接 0.4.0）上的实测，属可复用经验，不含密钥与个人数据。
 > 每条按「现象 → 原因 → 做法」写，方便直接照做。
 
+> **2026-12-27 / 0.9.0 补充（DSH 0.3.0-rc.4）**：下文主体保留 0.2.1 时期的历史记录，其中模型部分已有变化：
+>
+> - 官方 Go 网关/用量/目录根地址现为 `https://opencode.ai/inference/go`；旧的 `zen/go` 仍可调用，但新默认值使用前者。
+> - DSH 0.3 的一个 provider 路由只有一个 `api` 与 `baseURL`。0.9.0 把路由固定为 `api: openai-completions`、`baseURL: https://opencode.ai/inference/go/openai/v1`（官方文档确认文本模型都可经网关翻译的其它 API 调用），从而能同时服务旧目录的 27 个聊天模型和官方新加的 7 个聊天模型；不要试图在 `models` 每条里写 `api`。
+> - 新模型不在本机 pi-ai 目录时，`models` 条目要写全 `id`、`name`、`contextWindow`、`maxTokens`、`input` 和 `reasoningEfforts`，不能只写 `{ id }`。`reasoningEfforts` 的 `off` 是 DSH 层级，官方目录的 `none` 映射为 `off: none`；仅切换式思考模型用 `off: null`；不列档位、仅 `reasoning.supported: true` 的自动思考模型省略该字段（继承内置条目）；新模型没有可声明档位时不伪造档位。
+> - `maxTokens` 是显式字段时，DSH 0.3 也会把它当作未指定输出上限请求的默认值；它既是能力上限也是默认请求值。
+> - 目录价格在 2026-12 的实时接口里为嵌套结构：`cost.text.input.price`、`cost.text.output.price`、输入 `cache.read`、输入 `cache.write`（数字或 `{30m,12h,...}` TTL 映射）、`overrides[when.context.gt]` 各侧覆盖。以前仅读 `cost.text.input.price` 的简单结构会显示错的/空的价格。页面显示保留 6 位小数并列出阶梯价。
+> - 实时 `/v1/models` 不只聊天模型：`type` 为 `chat` / `decision` / `embedding`，`go.monthly_usage` 为 `go` / `go-plus` / `go-teams` 月额度；只有 chat 能写入 DSH 的聊天路由，其它两项展示但不给开关。
+> - 保存时永远强制刷新实时目录，写完整 profile；旧的 `{ id }` 或缺失字段会被 `staleIds` 检测出来。目录中退役的 id 会进入 `missingIds`，保存会剔除它们而不是把不存在的模型传给网关。
+
 ---
 
 ## 一、界面与渲染路径

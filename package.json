@@ -1,7 +1,7 @@
 {
   "name": "dsh-opencode-go-quota-settings",
-  "version": "0.8.0",
-  "description": "DSH plugin: OpenCode GO quota, model manager and connection settings in one compact settings page (three quota windows, per-model enable switches with filters, validated multi-key manager with manual switch and optional aliases, models, all connection fields) — the selected key drives both the opencode-go model route and the quota, keeps the generated config form off where dsh-go shows the page, plus same-origin quota/key/model proxies and a /opencode-go-quota command",
+  "version": "0.9.0",
+  "description": "DSH plugin for OpenCode Go: three quota windows, a live model catalog with plan allowances and tiered prices, and a model manager that writes complete DSH profiles so newly released chat models work without waiting for pi-ai updates; validated multi-key manager, connection settings, and /opencode-go-quota",
   "type": "module",
   "icon": "./icon.svg",
   "main": "lib/index.js",
@@ -33,11 +33,11 @@
     "dsh-go"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=24.22.3",
+    "dsh": "^0.3.0-rc.4"
   },
   "peerDependencies": {
-    "@deepseek-ai/schemastery": "^3.18.4",
-    "@deepseek-ai/dsh": ">=0.1.7-rc.1 <0.3.0"
+    "@deepseek-ai/schemastery": "^3.20.1"
   },
   "license": "MIT",
   "repository": "github:zztdandan/dsh-opencode-go-quota-settings",

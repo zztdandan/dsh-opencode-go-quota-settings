@@ -1,6 +1,45 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-12-27
+
+- **DSH 0.3 compatible manifests.** `engines.dsh` is now `^0.3.0-rc.4`
+  (verified against the running 0.3.0-rc.4 installation), Node is `>=24.22.3`,
+  and Schemastery is `^3.20.1`. Removed the stale DSH peer dependency that
+  described `<0.3.0`.
+- **Live model manager for the current OpenCode Go catalog.** Saving now
+  rewrites each enabled chat model as a complete DSH `llm-pi-ai` profile:
+  live display name, context window, output ceiling, text/image input and
+  reasoning levels (mapping the gateway's `none` to DSH's `off`; preserving
+  toggle and default metadata for display). New models no longer require the
+  installed pi-ai catalog to know their ids. The managed route explicitly
+  uses the documented translated OpenAI Chat Completions endpoint
+  `https://opencode.ai/inference/go/openai/v1`, and preserves another
+  provider's custom `api` / `baseURL` by refusing to overwrite it.
+- **Sync detection and one-click full enable.** GET `/models` now reports
+  `stale`, `staleIds`, `missingIds`, live model-type counts (`counts`) and the
+  managed-route values. The page highlights enabled models whose stored
+  metadata differs from upstream, marks non-chat models as not selectable,
+  and "Enable all" enables all current chat models rather than removing the
+  allowlist. Saving is serialized through `settings/mutate` with a revision
+  and still emits `llm/adapters-updated` for the model picker.
+- **Current catalog fields.** The page shows chat/decision/embedding types,
+  reasoning defaults, zero-data-retention, training and limited-region flags,
+  and monthly Go / Go Plus / Go Teams allowances. Nested prices are now read
+  from the actual live schema: cached-input `read`, cache-write TTL maps
+  (`30m`, `12h`, `5m`, `1h`), and per-side `when.context.gt` overrides.
+  These render as base prices plus tiered price lines, not as guessed flat
+  numbers. The UI keeps up to six decimals, so rates such as 0.003625 are not
+  rounded away.
+- **Current gateway and links.** Default gateway moves from the legacy
+  `https://opencode.ai/zen/go` to `https://opencode.ai/inference/go`; usage,
+  model catalog and key validation all use it. An explicitly configured
+  custom gateway is left alone. Docs links point to `/docs/go/` and the
+  locale titles/descriptions were refreshed for the model-management role.
+- **Tests and fixtures.** A credential-free public `/v1/models` snapshot
+  captured 2026-12-27 (42 models) covers normalization, nested price tiers,
+  DSH profile generation, sync detection and validation of route input.
+  Unit tests grew from 44 to 54 (including client rendering and save tests);
+  runtime/UI verification for this release is recorded in the README.
 
 - **Fixes "验证服务返回了异常响应" when adding any key.** The `/validate-key`
   route called `ctx.connection.admit()` with the raw Node request; that
