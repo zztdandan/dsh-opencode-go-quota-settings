@@ -16,7 +16,7 @@ DSH 自己的 `opencode-go` 模型路由**同源**，不需要重复配置。不
 | 额外读取 | 只有额度 | **官方实时模型目录 + 同步到模型选择器**（`/v1/models`：聊天 / 决策 / 嵌入分类、上下文、输出上限、视觉、推理档位、缓存写 TTL 价、上下文阶梯价、各套餐月额度、峰时倍率、ZDR 与地区限制）；**密钥指纹**（不暴露明文）；**诊断快照** |
 | 页内配置 | 无 | **连接与刷新**卡片：网关地址、自动刷新间隔、额度缓存 TTL、`x-opencode-session`、显示模型目录/诊断；写入本插件设置，热生效 |
 | 侧栏占用 | 有 | **无**，不注册任何侧栏槽位 |
-| 更新检查 | 读 npm registry | 已移除（本包走 git 分发） |
+| 更新检查 | 读 npm registry | 已移除（版本通过 npm 与 GitHub 发布） |
 | 路由 / 命令 | `/opencode-go/usage`、`/opencode-go` | `/dsh-opencode-go-quota-settings/usage`、`/models`、`/validate-key`、`/opencode-go-quota`（可与上游并存不撞） |
 | 会话头修复 | 有（`x-opencode-session`） | 保留，并可在页面里开启/关闭 |
 
@@ -36,7 +36,7 @@ dsh plugin --profile web add dsh-opencode-go-quota-settings
 
 （未使用 npm 时也可从源码安装：`dsh plugin --profile web add github:zztdandan/dsh-opencode-go-quota-settings`。）
 
-当前源码声明 `engines.dsh: "^0.3.0-rc.4 || 0.4.0-rc.1"`，Node `>=24.22.3`，Schemastery `^3.20.1`。DSH 0.4.0-rc.1 请使用上面的 GitHub 源码安装方式，已发布的 npm 0.9.0 仅声明支持 `^0.3.0-rc.4`。旧 DSH 0.2.x 请继续使用 0.8.x，不要用版本豁免绕过门禁。
+0.10.0 起支持 DSH `^0.3.0-rc.4 || 0.4.0-rc.1`，Node `>=24.22.3`，Schemastery `^3.20.1`。DSH 0.4.0-rc.1 可直接从 npm 安装 0.10.0；也可从 GitHub 安装当前源码。旧 DSH 0.2.x 请继续使用 0.8.x，不要用版本豁免绕过门禁。
 
 重启 dsh web，硬刷新浏览器。入口：**设置 → OpenCode GO**；对话里也可用 `/opencode-go-quota`。
 
@@ -105,9 +105,9 @@ dsh-go 的 App 端有两条路：插件有宿主 schema 时按字段生成**原�
 - “刷新模型”强制重新读取；host 端缓存 5 分钟，密钥或端点变化时自动失效；
 - “测试连接”会强制请求一次 `/v1/models`，显示模型数量与往返延迟。
 
-### 模型管理：从实时目录同步到 DSH 0.3
+### 模型管理：从实时目录同步到 DSH 0.3 / 0.4
 
-DSH 0.3 的单个 provider 路由只能指定一个 `api` 和一个 `baseURL`，内置 pi-ai 1.9.0 的 `opencode-go` 目录还会混用 Chat Completions、Responses、Messages 与 Gemini。官方 Go 文档说明所有文本模型都可以经网关的其它 API 调用（Console 自动转换），所以本插件保存模型时把受管路由写为：
+DSH 0.3 和 0.4 的单个 provider 路由只能指定一个 `api` 和一个 `baseURL`，内置 pi-ai 的 `opencode-go` 目录还会混用 Chat Completions、Responses、Messages 与 Gemini。官方 Go 文档说明所有文本模型都可以经网关的其它 API 调用（Console 自动转换），所以本插件保存模型时把受管路由写为：
 
 ```yaml
 opencode-go:
@@ -152,7 +152,7 @@ opencode-go:
 
 “复制诊断”输出的是同一份 JSON，**不包含密钥明文**，可直接贴到 issue 里。
 
-> 版本门禁：`engines.dsh: "^0.3.0-rc.4 || 0.4.0-rc.1"`；Node `>=24.22.3`；`@deepseek-ai/schemastery: "^3.20.1"`。已在 DSH 0.4.0-rc.1 的独立 Host 中验证插件激活，未使用版本豁免。
+> 版本门禁：`engines.dsh: "^0.3.0-rc.4 || 0.4.0-rc.1"`；Node `>=24.22.3`；`@deepseek-ai/schemastery: "^3.20.1"`。0.10.0 已通过 DSH 0.4.0-rc.1 的兼容性门禁验证，未使用版本豁免。
 
 ## 配置
 
@@ -183,6 +183,7 @@ git push origin master
 
 ## 验证边界
 
+- **0.10.0，2026-12-28，运行中的 DSH 0.4.0-rc.1**：manifest 校验通过；`node --test scripts/*.test.mjs` 54/54 通过；`npm pack --dry-run` 生成 `dsh-opencode-go-quota-settings-0.10.0.tgz`。GitHub Release 已发布；npm registry 仍在处理该版本，待索引可见后再验证完整 profile 安装和页面行为。
 - **0.9.0，2026-12-27，运行中的 DSH 0.3.0-rc.4（desktop profile）**：
   - 自动化测试 54/54 通过（`node --test scripts/*.test.mjs`；覆盖目录规范化、嵌套价格、DSH 档案生成、过期检测、客户端模型卡片与开关/保存/全启用、密钥验证与多密钥管理）。`node scripts/validate.mjs` 通过；`npm pack` 产物为 `dsh-opencode-go-quota-settings-0.9.0.tgz`。
   - 实装后设置页正常渲染：官方实时目录 42 项 = 34 个聊天模型 + 5 个决策模型 + 3 个嵌入模型；42 项都可见，非聊天项标「非聊天模型」且没有开关。默认模型高亮为 DSH 默认，新的名称、上下文、输出、视觉、推理档位、缓存写 TTL 价、上下文阶梯价、各套餐月额度、ZDR/训练/地区标记均来自实时接口。
