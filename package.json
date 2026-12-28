@@ -1,6 +1,6 @@
 {
   "name": "dsh-opencode-go-quota-settings",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "DSH plugin for OpenCode Go: three quota windows, a live model catalog with plan allowances and tiered prices, and a model manager that writes complete DSH profiles so newly released chat models work without waiting for pi-ai updates; validated multi-key manager, connection settings, and /opencode-go-quota",
   "type": "module",
   "icon": "./icon.svg",

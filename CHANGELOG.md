@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0 - 2026-12-28
+
+- **DSH 0.4 compatibility.** Supports the running DSH `0.4.0-rc.1` alongside
+  DSH `0.3.0-rc.4` and later 0.3 releases. The live OpenCode Go model catalog,
+  managed model profiles, quota page, and key validation remain available.
+- Includes the owner-authenticated key-validation fix for carriers that do not
+  pass an admitted peer to the route handler.
+
 ## 0.9.0 - 2026-12-27
 
 - **DSH 0.3 compatible manifests.** `engines.dsh` is now `^0.3.0-rc.4`
